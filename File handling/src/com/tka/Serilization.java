@@ -13,6 +13,7 @@ public class Serilization {
 
 		ObjectOutputStream obj = new ObjectOutputStream(file);
 
+		
 		obj.writeObject(s);
 
 		System.out.println("File generated succesfully!!");
