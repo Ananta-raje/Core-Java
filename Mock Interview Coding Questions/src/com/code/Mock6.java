@@ -20,6 +20,7 @@ public class Mock6 {
 
 		}
 		
+		
 //   iterate using Entry
 
 		System.out.println(map);
