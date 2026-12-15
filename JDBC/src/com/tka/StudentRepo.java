@@ -5,13 +5,12 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 
 public class StudentRepo {
 
 	String url = "jdbc:mysql://localhost:3306/school";
-	String username = "root";
-	String password = "Ananta@123";
+	String username = System.getenv("DB_USERNAME");
+	String password = System.getenv("DB_PASSWORD");
 
 	public void createStudent(Student student) {
 
@@ -59,20 +58,36 @@ public class StudentRepo {
 	}
 
 	// Update Student
-	public void updateStudent() {
+	public void updateStudent(Student student, int id) {
+		String sql = """
+				   Update student set name = ? where id = ?
+				""";
 
-		try {
-			Connection c = DriverManager.getConnection(url, username, password);
+		try (Connection c = DriverManager.getConnection(url, username, password);
+				PreparedStatement preparedstatement = c.prepareStatement(sql);) {
 
-			Statement s = c.createStatement();
+//			Statement s = c.createStatement();
+//
+//			String sql = "Update student set name = 'Aman' where id = 1";
+//			s.executeUpdate(sql);
+//
+//			System.out.println("Updated successfully");
+//
+//			c.close();
 
-			String sql = "Update student set name = 'Aman' where id = 1";
-			s.executeUpdate(sql);
+			preparedstatement.setString(1, student.getName());
+			preparedstatement.setInt(2, id);
 
-			System.out.println("Updated successfully");
+			int result = preparedstatement.executeUpdate();
 
-			c.close();
-		} catch (Exception e) {
+			if (result > 0) {
+				System.out.println("Update operation successfully!!");
+			} else {
+				System.out.println("Updation failed");
+			}
+
+		} catch (SQLException e) {
+			System.out.println("Database connection failed");
 			e.printStackTrace();
 		}
 
@@ -80,43 +95,108 @@ public class StudentRepo {
 
 	// delete Student
 
-	public void deleteStudent() {
-		try {
-			Connection c = DriverManager.getConnection(url, username, password);
+	public void deleteStudent(int id) {
 
-			Statement s = c.createStatement();
+		String sql = """
+				Delete from student where id = ?
+				""";
+		try (Connection c = DriverManager.getConnection(url, username, password);
+				PreparedStatement preparedStatement = c.prepareStatement(sql);) {
 
-			s.executeUpdate("Delete from student where id = 1");
+			preparedStatement.setInt(1, id);
 
-			System.out.println("Deleted successfully");
+			int result = preparedStatement.executeUpdate();
 
-			c.close();
-		} catch (Exception e) {
-			// TODO: handle exception
+			if (result > 0) {
+			    System.out.println("Student deleted successfully!");
+			} else {
+			    System.out.println("Student not found!");
+			}
+
+//			Statement s = c.createStatement();
+//
+//			s.executeUpdate("Delete from student where id = 1");
+
+		} catch (SQLException e) {
+			System.out.println("Database connection failed");
+			e.printStackTrace();
 		}
 	}
 
 	// Get Student by Id
-	public void getStudentById() {
-		try {
-			Connection c = DriverManager.getConnection(url, username, password);
+	public void getStudentById(int id) {
 
-			Statement s = c.createStatement();
+		String sql = """
+				Select * from student where id = ?
+				""";
+		try (Connection c = DriverManager.getConnection(url, username, password);
+				PreparedStatement preparedStatement = c.prepareStatement(sql);) {
 
-			ResultSet resultset = s.executeQuery("Select * from student where id = 1");
+//			Statement s = c.createStatement();
+//
+//			ResultSet resultset = s.executeQuery("Select * from student where id = 1");
+//
+//			resultset.next();
+//
+//			Student student = mapRow(resultset);
+//
+//			System.out.println(student);
+//
+//			c.close();
 
-			resultset.next();
+			preparedStatement.setInt(1, id);
 
-			Student student = mapRow(resultset);
+			try (ResultSet result = preparedStatement.executeQuery();) {
+				if (result.next()) {
+					Student student = mapRow(result);
+					System.out.println(student);
+				} else {
+					System.out.println("Student Not found at this ID");
+				}
+			}
 
-			System.out.println(student);
-
-			c.close();
-		} catch (Exception e) {
-			// TODO: handle exception
+		} catch (SQLException e) {
+			System.out.println("Database connection failed");
+			e.printStackTrace();
 		}
 	}
 
+	// Get all Student
+
+	public void getAllStudents() {
+
+		String sql = """
+				Select * from student
+				""";
+
+		try (Connection c = DriverManager.getConnection(url, username, password);
+				PreparedStatement preparedStatement = c.prepareStatement(sql)) {
+
+			try (ResultSet result = preparedStatement.executeQuery();) {
+				
+				int count = 0;
+				while (result.next()) {
+					Student stu = mapRow(result);
+
+					System.out.println(stu);
+					count++;
+				}
+				
+				if (count == 0) {
+					System.out.println("No student found");
+				}
+			}
+
+		} catch (SQLException e) {
+			System.out.println("Database connection failed");
+			e.printStackTrace();
+		}
+	}
+
+	
+	
+	
+	
 	public Student mapRow(ResultSet resultSet) throws SQLException {
 
 		Student s = new Student();
@@ -126,5 +206,17 @@ public class StudentRepo {
 		s.setSchoolName(resultSet.getString("schoolName"));
 
 		return s;
+	}
+	
+	
+	public void testConnection() {
+
+	    try (Connection c = DriverManager.getConnection(url, username, password)) {
+
+	        System.out.println("Database connected successfully!");
+
+	    } catch (SQLException e) {
+	        e.printStackTrace();
+	    }
 	}
 }
